@@ -460,12 +460,17 @@ class WPCF7R_Form {
 	}
 
 	/**
-	 * Save all actions and actions data
+	 * Save all actions and actions data, skipping IDs that are not actions the current user can edit on a form they can edit.
 	 *
 	 * @param array $actions - the actions to save.
 	 */
 	public function save_actions( $actions ) {
 		foreach ( $actions as $post_id => $action_fields ) {
+			// CF7 authorizes the form only; each action ID comes from the request.
+			if ( ! WPCF7r_Utils::get_instance()->current_user_can_action( $post_id, 'edit_post' ) ) {
+				continue;
+			}
+
 			$action = WPCF7R_Action::get_action( $post_id );
 			if ( $action && ! is_wp_error( $action ) ) {
 				$action->delete_all_fields();

@@ -248,8 +248,9 @@ class WPCF7r_Utils {
 	/**
 	 * Set the menu order for actions.
 	 *
-	 * This method updates the menu_order column in the wp_posts table for a set of post IDs.
-	 * The order is determined by the data sent via POST request.
+	 * This method updates the menu_order column in the wp_posts table for a set of action post IDs.
+	 * The order is determined by the data sent via POST request. IDs that are not actions the
+	 * current user can edit, on a form they can edit, are skipped.
 	 *
 	 * @global wpdb $wpdb WordPress database abstraction object.
 	 *
@@ -284,12 +285,16 @@ class WPCF7r_Utils {
 			}
 
 			foreach ( $id_arr as $key => $post_id ) {
+				if ( ! $this->current_user_can_action( $post_id, 'edit_post' ) ) {
+					continue;
+				}
+
 				$menu_order = $key + 1;
 				$wpdb->update( $wpdb->posts, array( 'menu_order' => $menu_order ), array( 'ID' => intval( $post_id ) ) );
 			}
 		}
 
-		die( '1' );
+		wp_die( '1' );
 	}
 
 	/**
@@ -334,10 +339,11 @@ class WPCF7r_Utils {
 	}
 
 	/**
-	 * Delete a Redirection action post.
+	 * Move Redirection action or lead posts to the trash.
 	 *
-	 * Processes AJAX requests to delete action posts associated with Contact Form 7.
-	 * Validates user capabilities and nonce before proceeding with the deletion.
+	 * Processes AJAX requests to trash action and lead posts associated with Contact Form 7.
+	 * Validates user capabilities and nonce before proceeding, and skips every ID that is not
+	 * a lead or an action on an editable form that the current user can delete.
 	 *
 	 * @return void Sends a JSON response with deletion status and exits.
 	 */
@@ -352,14 +358,57 @@ class WPCF7r_Utils {
 			}
 
 			foreach ( $data as $post_to_delete ) {
-				if ( $post_to_delete ) {
-					wp_trash_post( $post_to_delete['post_id'] );
+				$post_id = $post_to_delete['post_id'] ?? 0;
+
+				$can_delete = $this->current_user_can_action( $post_id, 'delete_post' ) || $this->current_user_can_post( $post_id, array( WPCF7R_Leads_Manager::$post_type ), 'delete_post' );
+
+				if ( $can_delete && wp_trash_post( (int) $post_id ) ) {
 					$response['status'] = 'deleted';
 				}
 			}
 		}
 
 		wp_send_json( $response );
+	}
+
+	/**
+	 * Whether a post ID from the request belongs to one of the given post types and the current user has the capability on it.
+	 *
+	 * @param mixed    $post_id    Post ID as sent in the request.
+	 * @param string[] $post_types Post types the ID may belong to.
+	 * @param string   $capability Meta capability checked against the post.
+	 * @return bool
+	 */
+	public function current_user_can_post( $post_id, array $post_types, string $capability ): bool {
+		$post_id = is_numeric( $post_id ) ? (int) $post_id : 0;
+
+		return $post_id > 0 && in_array( get_post_type( $post_id ), $post_types, true ) && current_user_can( $capability, $post_id );
+	}
+
+	/**
+	 * Whether a post ID from the request is an action the current user has the capability on, attached to a form they can edit.
+	 *
+	 * @param mixed                     $action_id  Action ID as sent in the request.
+	 * @param 'edit_post'|'delete_post' $capability Meta capability checked against the action post.
+	 * @return bool
+	 */
+	public function current_user_can_action( $action_id, string $capability ): bool {
+		return $this->current_user_can_post( $action_id, array( 'wpcf7r_action' ), $capability ) &&
+			$this->current_user_can_post( get_post_meta( (int) $action_id, 'wpcf7_id', true ), array( 'wpcf7_contact_form' ), 'wpcf7_edit_contact_form' );
+	}
+
+	/**
+	 * End an AJAX request unless it carries the plugin nonce and the current user can edit the action it names and its form.
+	 *
+	 * @param mixed $action_id Action ID as sent in the request.
+	 * @return void
+	 */
+	public function verify_action_request( $action_id ): void {
+		$nonce = isset( $_REQUEST['wpcf7r_nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['wpcf7r_nonce'] ) ) : '';
+
+		if ( ! current_user_can( 'wpcf7_edit_contact_form' ) || ! wp_verify_nonce( $nonce, 'manage_cf7_redirect' ) || ! $this->current_user_can_action( $action_id, 'edit_post' ) ) {
+			wp_send_json_error( 'You are not allowed to access.', 403 );
+		}
 	}
 
 	/**
@@ -412,12 +461,13 @@ class WPCF7r_Utils {
 		$results['action_row'] = '';
 
 		if ( current_user_can( 'wpcf7_edit_contact_form' ) && wpcf7_validate_nonce() ) {
-			if ( isset( $_POST['data'] ) && is_array( $_POST['data'] ) ) {
-				$action_data = $_POST['data'];
+			$action_data = isset( $_POST['data'] ) && is_array( $_POST['data'] ) ? $_POST['data'] : array();
 
-				$action_post_id = $action_data['post_id'];
-
-				$action_post = get_post( $action_post_id );
+			if (
+				$this->current_user_can_action( $action_data['post_id'] ?? 0, 'edit_post' ) &&
+				$this->current_user_can_post( $action_data['form_id'] ?? 0, array( 'wpcf7_contact_form' ), 'wpcf7_edit_contact_form' )
+			) {
+				$action_post = get_post( (int) $action_data['post_id'] );
 
 				$new_action_post_id = $this->duplicate_post( $action_post );
 
@@ -441,6 +491,10 @@ class WPCF7r_Utils {
 			$post_id     = isset( $_POST['data']['post_id'] ) ? (int) sanitize_text_field( $_POST['data']['post_id'] ) : '';
 			$rule_id     = isset( $_POST['data']['rule_id'] ) ? sanitize_text_field( $_POST['data']['rule_id'] ) : '';
 			$action_type = isset( $_POST['data']['action_type'] ) ? sanitize_text_field( $_POST['data']['action_type'] ) : '';
+
+			if ( ! $this->current_user_can_post( $post_id, array( 'wpcf7_contact_form' ), 'wpcf7_edit_contact_form' ) ) {
+				wp_send_json( $results );
+			}
 
 			$rule_name = __( 'New Action', 'wpcf7-redirect' );
 
@@ -868,6 +922,13 @@ class WPCF7r_Utils {
 			$cf7_id    = isset( $_POST['data']['cf7_id'] ) ? (int) sanitize_text_field( $_POST['data']['cf7_id'] ) : '';
 			$rule_id   = isset( $_POST['data']['rule_id'] ) ? $_POST['data']['rule_id'] : '';
 
+			// Without an action ID the test submission would run every active action of the form.
+			$this->verify_action_request( $action_id );
+
+			if ( ! current_user_can( 'wpcf7_edit_contact_form', $cf7_id ) ) {
+				wp_die( '-1' );
+			}
+
 			add_filter( 'after_qs_cf7_api_send_lead', array( $this, 'after_fake_submission' ), 10, 3 );
 
 			if ( isset( $data['wpcf7-redirect']['actions'] ) ) {
@@ -933,17 +994,20 @@ class WPCF7r_Utils {
 	 */
 	public function show_action_preview() {
 		if ( isset( $_GET['wpcf7r-preview'] ) ) {
-			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+			$nonce     = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+			$action_id = absint( wp_unslash( $_GET['wpcf7r-preview'] ) );
 
-			if ( ! current_user_can( 'wpcf7_edit_contact_form' ) || ! wp_verify_nonce( $nonce, self::PREVIEW_NONCE_ACTION ) ) {
+			if (
+				! current_user_can( 'wpcf7_edit_contact_form' ) ||
+				! wp_verify_nonce( $nonce, self::PREVIEW_NONCE_ACTION ) ||
+				! $this->current_user_can_action( $action_id, 'edit_post' )
+			) {
 				wp_die(
 					esc_html__( 'You are not allowed to preview this action.', 'wpcf7-redirect' ),
 					'',
 					array( 'response' => 403 )
 				);
 			}
-
-			$action_id = absint( wp_unslash( $_GET['wpcf7r-preview'] ) );
 
 			$action = WPCF7R_Action::get_action( $action_id );
 
@@ -962,6 +1026,8 @@ class WPCF7r_Utils {
 			$data = isset( $_POST['data'] ) ? $_POST['data'] : '';
 
 			if ( isset( $data['action_id'] ) ) {
+				$this->verify_action_request( $data['action_id'] );
+
 				$action_id      = (int) $data['action_id'];
 				$popup_template = sanitize_text_field( $data['template'] );
 

@@ -148,7 +148,7 @@ class WPCF7r_Submission {
 		// Allow other plugins to manipulate the redirect url settings.
 		$redirect_url = apply_filters( 'wpcf7_redirect_url', $this->redirect_url );
 
-		echo "<script>window.location='" . esc_attr( $redirect_url ) . "'</script>";
+		echo '<script>window.location=' . wp_json_encode( $redirect_url, JSON_HEX_TAG ) . '</script>';
 	}
 
 	/**
@@ -158,7 +158,7 @@ class WPCF7r_Submission {
 		// Allow other plugins to manipulate the redirect url settings.
 		$redirect_url = apply_filters( 'wpcf7_redirect_url', $this->redirect_url );
 
-		echo "<script>window.open('" . esc_attr( $redirect_url ) . "')</script>";
+		echo '<script>window.open(' . wp_json_encode( $redirect_url, JSON_HEX_TAG ) . ')</script>';
 	}
 
 	/**

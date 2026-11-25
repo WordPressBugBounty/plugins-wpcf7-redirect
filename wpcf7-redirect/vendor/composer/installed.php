@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'codeinwp/redirection-for-contact-form-7',
-        'pretty_version' => 'v3.2.18',
-        'version' => '3.2.18.0',
-        'reference' => '45b883ec87bda667845ed52d151e619e135e9631',
+        'pretty_version' => 'v3.2.19',
+        'version' => '3.2.19.0',
+        'reference' => 'f847b77db746e0c3d76b7aa4a738cf2abef8dc6f',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,18 +11,18 @@
     ),
     'versions' => array(
         'codeinwp/redirection-for-contact-form-7' => array(
-            'pretty_version' => 'v3.2.18',
-            'version' => '3.2.18.0',
-            'reference' => '45b883ec87bda667845ed52d151e619e135e9631',
+            'pretty_version' => 'v3.2.19',
+            'version' => '3.2.19.0',
+            'reference' => 'f847b77db746e0c3d76b7aa4a738cf2abef8dc6f',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'codeinwp/themeisle-sdk' => array(
-            'pretty_version' => '3.3.72',
-            'version' => '3.3.72.0',
-            'reference' => '66036fa0ef8168f7e5a3f7bf06dc88733e1d46db',
+            'pretty_version' => '3.3.73',
+            'version' => '3.3.73.0',
+            'reference' => 'f242bafc4d216bcb1957d800bf9bde679514d137',
             'type' => 'library',
             'install_path' => __DIR__ . '/../codeinwp/themeisle-sdk',
             'aliases' => array(),
