@@ -911,13 +911,9 @@ class WPCF7R_Dashboard {
 	 */
 	private function get_plugin_license_metadata( $slug ) {
 		$license_data    = $this->get_plugin_license_data( $slug );
-		$status          = '';
+		$status          = wpcf7r_get_stored_license_status( $license_data );
 		$expiration_data = '';
 		$license_mask    = '';
-
-		if ( isset( $license_data->license ) ) {
-			$status = $license_data->license;
-		}
 
 		if ( isset( $license_data->expires ) ) {
 			$expiration_data = $license_data->expires;

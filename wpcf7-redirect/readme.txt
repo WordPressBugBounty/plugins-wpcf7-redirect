@@ -2,8 +2,8 @@
 Tags: contact form 7, cf7 redirect, redirect, mailchimp, webhook
 Contributors: codeinwp, themeisle, yuvalsabar, regevlio
 Requires at least: 5.2.0
-Tested up to: 7.1
-Stable tag: 3.2.19
+Tested up to: 7.2
+Stable tag: 3.2.20
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -158,6 +158,16 @@ Please follow the reporting protocols outlined on our [Security Page](https://th
 5. Save Entries Action
 
 == Changelog ==
+
+#####   Version 3.2.20 (2026-12-11)
+
+- Fixed warning shown in WordPress admin
+- Fixed thank-you popups running submitted form values as page markup
+- Fixed lapsed add-on licenses showing as active on the dashboard
+- Updated dependencies
+
+
+
 
 #####   Version 3.2.19 (2026-11-25)
 

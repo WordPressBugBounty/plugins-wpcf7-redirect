@@ -210,10 +210,22 @@ class WPCF7R_Post_Types {
 
 		$fields = $lead->get_lead_fields();
 
-		foreach ( $fields as $field ) {
+		foreach ( $fields as $field_key => $field ) {
+			$field = wp_parse_args(
+				$field,
+				array(
+					'name'     => (string) $field_key,
+					'label'    => (string) $field_key,
+					'type'     => 'text',
+					'value'    => '',
+					'prefix'   => '',
+					'filename' => '',
+					'filetype' => '',
+				)
+			);
 			switch ( $field['name'] ) {
 				case 'action-save_lead':
-					$field['value'] = $field['value']['data']['lead_id'];
+					$field['value'] = $field['value']['data']['lead_id'] ?? '';
 					break;
 				case 'action-popup':
 					$field['value'] = $field['value'] ? true : false;

@@ -136,11 +136,11 @@ class WPCF7r_Form_Helper {
 		wp_localize_script( 'wpcf7-redirect-script', 'wpcf7r', array( 'ajax_url' => admin_url( 'admin-ajax.php' ) ) );
 
 		// Load active extensions scripts and styles.
-		$installed_extensions = wpcf7r_get_available_actions();
+		$installed_extensions = wpcf7r_get_available_actions_handlers();
 
 		foreach ( $installed_extensions as $installed_extension ) {
-			if ( method_exists( $installed_extension['handler'], 'enqueue_frontend_scripts' ) ) {
-				call_user_func( array( $installed_extension['handler'], 'enqueue_frontend_scripts' ) );
+			if ( method_exists( $installed_extension, 'enqueue_frontend_scripts' ) ) {
+				call_user_func( array( $installed_extension, 'enqueue_frontend_scripts' ) );
 			}
 		}
 
@@ -252,11 +252,11 @@ class WPCF7r_Form_Helper {
 		wp_set_script_translations( 'admin-build-js', 'wpcf7-redirect' );
 
 		// Load active extensions scripts and styles.
-		$installed_extensions = wpcf7r_get_available_actions();
+		$installed_extensions = wpcf7r_get_available_actions_handlers();
 
 		foreach ( $installed_extensions as $installed_extension ) {
-			if ( method_exists( $installed_extension['handler'], 'enqueue_backend_scripts' ) ) {
-				call_user_func( array( $installed_extension['handler'], 'enqueue_backend_scripts' ) );
+			if ( method_exists( $installed_extension, 'enqueue_backend_scripts' ) ) {
+				call_user_func( array( $installed_extension, 'enqueue_backend_scripts' ) );
 			}
 		}
 

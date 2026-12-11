@@ -653,6 +653,9 @@ class WPCF7R_Form {
 		$tags = apply_filters( 'wpcf7r_collect_mail_tags', self::$cf7_form->scan_form_tags() );
 
 		foreach ( (array) $tags as $tag ) {
+			if ( is_array( $tag ) ) {
+				$tag = new WPCF7_FormTag( $tag );
+			}
 			$type = trim( $tag['type'], ' *' );
 			if ( empty( $type ) || empty( $tag['name'] ) ) {
 				continue;

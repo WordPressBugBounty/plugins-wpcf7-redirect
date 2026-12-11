@@ -187,7 +187,8 @@ class WPCF7R_Action_Erasedatarequest extends WPCF7R_Action {
 		if ( empty( $email_address ) ) {
 			$email_does_not_exists_message = $this->get( 'email_does_not_exist_message', __( 'Unable to add this request. A valid email address or username must be supplied', 'wpcf7-redirect' ) );
 
-			$email_does_not_exists_message = $this->replace_tags( $email_does_not_exists_message );
+			// Contact Form 7 shows this as text, except in a screen reader list that parses it as HTML.
+			$email_does_not_exists_message = wp_strip_all_tags( $this->replace_tags( $email_does_not_exists_message ) );
 
 			$message = new WP_Error( 'erase_data_request', $email_does_not_exists_message );
 

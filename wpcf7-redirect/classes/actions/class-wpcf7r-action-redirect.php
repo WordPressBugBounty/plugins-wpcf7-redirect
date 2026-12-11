@@ -37,13 +37,6 @@ class WPCF7R_Action_Redirect extends WPCF7R_Action {
 	const ACTION_SLUG = 'redirect';
 
 	/**
-	 * Entity decoding passes accepted in a redirect URL before it is treated as unsafe.
-	 *
-	 * @var int
-	 */
-	private const MAX_ENTITY_DECODE_PASSES = 3;
-
-	/**
 	 * Init the parent action class
 	 *
 	 * @param mixed $post The post object or post ID.
@@ -306,10 +299,7 @@ class WPCF7R_Action_Redirect extends WPCF7R_Action {
 	 */
 	private function get_redirect_url(): string {
 		if ( $this->get( 'use_external_url' ) === 'on' && $this->get( 'external_url' ) ) {
-			$redirect_url = $this->replace_tags( $this->get( 'external_url' ) );
-
-			// Submitted values can set the scheme, e.g. a URL that starts with a form tag.
-			return $this->has_allowed_scheme( $redirect_url ) ? $redirect_url : '';
+			return $this->replace_url_tags( $this->get( 'external_url' ) );
 		}
 
 		if ( $this->get( 'page_id' ) ) {
@@ -317,44 +307,5 @@ class WPCF7R_Action_Redirect extends WPCF7R_Action {
 		}
 
 		return '';
-	}
-
-	/**
-	 * Whether a URL is relative or its scheme is http or https, in any letter case.
-	 *
-	 * @param string $url URL as it will be printed in a script or an HTML attribute.
-	 * @return bool
-	 */
-	private function has_allowed_scheme( string $url ): bool {
-		// A scheme ends before the first "/" or "?", so entities in the path or query cannot change it ("#" also starts entities).
-		$prefix = substr( $url, 0, strcspn( $url, '/?' ) );
-
-		// The x-form-encoded action attribute decodes entities, and esc_attr() on WordPress < 7 turns "&amp;#97;" into "&#097;".
-		for ( $pass = 0; ; $pass++ ) {
-			$decoded = html_entity_decode( $prefix, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-
-			if ( $decoded === $prefix ) {
-				break;
-			}
-
-			// Bounded, so a deeply nested value cannot tie up the request; no real scheme is encoded this deep.
-			if ( self::MAX_ENTITY_DECODE_PASSES === $pass ) {
-				return false;
-			}
-
-			$prefix = $decoded;
-		}
-
-		$parts = explode( ':', $prefix, 2 );
-
-		if ( ! isset( $parts[1] ) ) {
-			return true;
-		}
-
-		// Browsers drop tabs and newlines inside a scheme and spaces around it.
-		$scheme = strtolower( (string) preg_replace( '/[\s\x00-\x1f]/', '', $parts[0] ) );
-
-		// Text with any other character before the colon is a relative URL, e.g. "/thanks?time=10:30".
-		return ! preg_match( '/^[a-z][a-z0-9+.\-]*$/', $scheme ) || in_array( $scheme, array( 'http', 'https' ), true );
 	}
 }
